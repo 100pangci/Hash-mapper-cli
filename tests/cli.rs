@@ -537,8 +537,9 @@ fn exclude_wildcard_anchored_to_current_dir_with_dot_slash() {
     let _ = fs::remove_dir_all(&parent);
 }
 
-// 非 UTF-8 文件名的构造依赖 unix 的字节级 OsStr API
-#[cfg(unix)]
+// 非 UTF-8 文件名的构造依赖字节级 OsStr API；且 APFS（macOS）等文件系统
+// 会直接拒绝创建非法字节序列的文件名，故仅在 Linux 上运行
+#[cfg(target_os = "linux")]
 #[test]
 fn non_utf8_filename_is_skipped_safely() {
     use std::ffi::OsStr;
