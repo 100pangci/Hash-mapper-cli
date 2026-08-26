@@ -1,6 +1,6 @@
 [package]
 name = "hash-mapper"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2024"
 description = "将目录文件重命名为 SHA-256 哈希前缀，并支持映射与还原"
 license = "MIT"

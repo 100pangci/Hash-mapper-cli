@@ -99,7 +99,7 @@ const CLEAR_AFTER_HELP: &str = r#"警告：
 #[derive(Parser)]
 #[command(
     name = "hash-mapper",
-    version = "hash-mapper 0.1.0",
+    version,
     disable_help_flag = true,
     disable_help_subcommand = true,
     disable_version_flag = true,
