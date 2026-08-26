@@ -537,6 +537,8 @@ fn exclude_wildcard_anchored_to_current_dir_with_dot_slash() {
     let _ = fs::remove_dir_all(&parent);
 }
 
+// 非 UTF-8 文件名的构造依赖 unix 的字节级 OsStr API
+#[cfg(unix)]
 #[test]
 fn non_utf8_filename_is_skipped_safely() {
     use std::ffi::OsStr;
@@ -748,6 +750,8 @@ fn stale_and_duplicate_entries_converge_on_force() {
 }
 
 #[test]
+// Windows 的只读位不阻止读取，chmod 000 语义仅适用于 unix
+#[cfg(unix)]
 fn exit_code_is_3_on_partial_failure() {
     let dir = temp_dir("exit3");
     fs::write(dir.join("good.txt"), "g").unwrap();
