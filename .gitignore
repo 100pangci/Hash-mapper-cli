@@ -1,1 +1,7 @@
 /target
+/test-files
+
+# 工具运行产物（在仓库内手动测试时生成）
+.sha-map.json
+.sha-map.json.tmp
+.sha-map.lock

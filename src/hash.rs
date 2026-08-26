@@ -1,4 +1,8 @@
 use ring::digest;
+use std::io::Read;
+
+/// 流式读取时的缓冲区大小（1 MiB）
+pub const READ_CHUNK: usize = 1024 * 1024;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum HashBasis {
@@ -21,7 +25,9 @@ impl HashBasis {
             "content" => Ok(HashBasis::Content),
             "name" => Ok(HashBasis::Name),
             "both" => Ok(HashBasis::Both),
-            _ => Err(format!("无效的哈希依据：{s}（可选值：content / name / both）")),
+            _ => Err(format!(
+                "无效的哈希依据：{s}（可选值：content / name / both）"
+            )),
         }
     }
 }
@@ -40,6 +46,33 @@ pub fn compute_hash(basis: HashBasis, name_bytes: &[u8], content: &[u8]) -> [u8;
     let mut arr = [0u8; 32];
     arr.copy_from_slice(out.as_ref());
     arr
+}
+
+/// 与 [`compute_hash`] 等价，但从 reader 分块流式读取内容，避免把整个文件载入内存。
+/// `basis == Name` 时不读取任何内容。
+pub fn compute_hash_reader<R: Read>(
+    basis: HashBasis,
+    name_bytes: &[u8],
+    reader: &mut R,
+) -> std::io::Result<[u8; 32]> {
+    let mut ctx = digest::Context::new(&digest::SHA256);
+    if basis != HashBasis::Content {
+        ctx.update(name_bytes);
+    }
+    if basis != HashBasis::Name {
+        let mut buf = vec![0u8; READ_CHUNK];
+        loop {
+            let n = reader.read(&mut buf)?;
+            if n == 0 {
+                break;
+            }
+            ctx.update(&buf[..n]);
+        }
+    }
+    let out = ctx.finish();
+    let mut arr = [0u8; 32];
+    arr.copy_from_slice(out.as_ref());
+    Ok(arr)
 }
 
 #[cfg(test)]
@@ -84,7 +117,10 @@ mod tests {
     fn sha256_has_expected_digest_length() {
         let h = compute_hash(HashBasis::Content, b"", b"abc");
         assert_eq!(h.len(), 32);
-        assert_eq!(hex_str(&h), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        assert_eq!(
+            hex_str(&h),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
     }
 
     #[test]
@@ -93,5 +129,20 @@ mod tests {
         assert_eq!(HashBasis::parse("NAME").unwrap(), HashBasis::Name);
         assert_eq!(HashBasis::parse("both").unwrap(), HashBasis::Both);
         assert!(HashBasis::parse("foo").is_err());
+    }
+
+    #[test]
+    fn streaming_hash_matches_in_memory_hash() {
+        let data = vec![7u8; READ_CHUNK * 2 + 12345];
+        let name = "名前.txt";
+        for basis in [HashBasis::Content, HashBasis::Name, HashBasis::Both] {
+            let mut reader: &[u8] = &data;
+            let streamed = compute_hash_reader(basis, name.as_bytes(), &mut reader).unwrap();
+            assert_eq!(
+                hex_str(&streamed),
+                hex_str(&compute_hash(basis, name.as_bytes(), &data)),
+                "{basis:?} 流式与一次性计算结果应一致"
+            );
+        }
     }
 }
