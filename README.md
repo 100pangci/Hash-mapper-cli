@@ -1,5 +1,11 @@
 # Hash-Mapper-CLI
 
+<a name="project-top"></a>
+
+<p align="center"><img src=".github/readme-banner.svg" width="100%" alt="CLI / SHA-256 — Rename files by their hash"></p>
+
+<p align="center"><a href="#guide-3">使用</a> &nbsp; · &nbsp; <a href="#guide-2">构建</a> &nbsp; · &nbsp; <a href="#guide-4">安全说明</a></p>
+
 将指定目录中的文件重命名为其 **SHA-256 哈希前缀**（前缀长度可自定义，默认 16 位、保留原扩展名），并生成映射表，可随时查看、校验、一键还原原名。
 
 ## 功能特性
@@ -17,12 +23,16 @@
 - **中断可恢复**：改名前先把完整计划落盘（pending 标记），中途断电/Ctrl-C 后下次任意命令自动续完或安全回退，原名永不丢失
 - 全部命令与帮助均为中文
 
+<a name="guide-2"></a>
+
 ## 构建
 
 ```bash
 cargo build --release
 # 二进制：target/release/hash-mapper
 ```
+
+<a name="guide-3"></a>
 
 ## 使用
 
@@ -89,6 +99,8 @@ hash-mapper rename . --recursive --exclude '*.tmp' --exclude '日志/**/草稿*'
 }
 ```
 
+<a name="guide-4"></a>
+
 ## 安全说明
 
 - 已有映射表时再次 `rename` 会被拒绝，需先 `restore` 或显式加 `--force`
@@ -117,3 +129,7 @@ hash-mapper rename . --recursive --exclude '*.tmp' --exclude '日志/**/草稿*'
 cargo test      # 单元测试 + 端到端全流程测试
 cargo clippy    # 代码检查
 ```
+
+---
+
+<p align="center"><a href="https://github.com/100pangci">100pangci</a> &nbsp; · &nbsp; <a href="#project-top">↑ Hash-mapper-cli</a></p>
